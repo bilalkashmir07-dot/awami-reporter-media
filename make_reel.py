@@ -50,11 +50,12 @@ class Reel:
         self.weather = "WEATHER" in self.label.upper()
         self.facts = c.get("facts", [])[:4]
         # timeline (seconds)
-        self.t_hook, self.t_head = 0.0, 2.8
-        self.t_facts = 6.0
-        self.per_fact = 1.9
-        self.t_cta = self.t_facts + self.per_fact * max(1, len(self.facts)) + 0.4
-        self.dur = self.t_cta + 3.6
+        # short and fast (~12 s with 3 facts, ~13 s with 4) to keep people watching to the end
+        self.t_hook, self.t_head = 0.0, 2.0
+        self.t_facts = 4.4
+        self.per_fact = 1.5
+        self.t_cta = self.t_facts + self.per_fact * max(1, len(self.facts)) + 0.6
+        self.dur = self.t_cta + 2.4
         random.seed(7)
         self.snow = [(random.random() * W, random.random() * H, random.uniform(2, 6), random.uniform(60, 160)) for _ in range(140)]
         self.photo = None
