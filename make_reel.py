@@ -177,17 +177,15 @@ class Reel:
         self.chrome(d, t)
         return Image.alpha_composite(im, ov).convert("RGB")
 
-def audio(path, dur):
-    # Original synth bed: soft low pad + ticking "news clock" + rising swell. Generated, so no copyright issues.
-    expr = ("0.10*sin(2*PI*110*t)*(0.6+0.4*sin(2*PI*0.25*t))"
-            "+0.06*sin(2*PI*164.8*t)*(0.6+0.4*sin(2*PI*0.2*t+1))"
-            "+0.05*sin(2*PI*220*t)*(0.5+0.5*sin(2*PI*0.5*t))"
-            "+0.22*sin(2*PI*1760*t)*exp(-60*mod(t,0.5))"
-            "+0.12*sin(2*PI*880*t)*exp(-40*mod(t+0.25,0.5))")
-    subprocess.run(["ffmpeg", "-y", "-loglevel", "error", "-f", "lavfi", "-i",
-                    f"aevalsrc='{expr}':s=44100:d={dur:.2f}",
-                    "-af", f"afade=t=in:d=0.4,afade=t=out:st={dur-0.8:.2f}:d=0.8,volume=0.9",
-                    "-c:a", "aac", "-b:a", "128k", path], check=True)
+def audio(path, dur, hits=()):
+    # Original news beat (news_bed.py): kick, claps, hats, pulsing bass, synth chords,
+    # pluck hook, and a whoosh + hit on every scene change. Synthesised, so copyright-free.
+    import news_bed
+    wav = os.path.splitext(path)[0] + ".wav"
+    news_bed.render(wav, dur, hits)
+    subprocess.run(["ffmpeg", "-y", "-loglevel", "error", "-i", wav,
+                    "-af", "loudnorm=I=-15:TP=-1.5:LRA=9",
+                    "-c:a", "aac", "-b:a", "160k", "-ar", "44100", path], check=True)
 
 def make(c, out):
     r = Reel(c)
@@ -200,7 +198,8 @@ def make(c, out):
     for i in range(n):
         p.stdin.write(r.frame(i / FPS).tobytes())
     p.stdin.close(); p.wait()
-    audio(aud, r.dur)
+    hits = [r.t_head, r.t_facts] + [r.t_facts + r.per_fact * k for k in range(1, len(r.facts))] + [r.t_cta]
+    audio(aud, r.dur, hits)
     subprocess.run(["ffmpeg", "-y", "-loglevel", "error", "-i", vid, "-i", aud, "-c:v", "copy", "-c:a", "copy",
                     "-shortest", "-movflags", "+faststart", out], check=True)
     # cover frame (headline scene) for checking
